@@ -1028,15 +1028,6 @@ public static IReadOnlyCollection<TRow> Convert<TTestData, TRow>(
 
 ---
 
-## **Next Steps**
-
-1. **Read:** Framework Adapters documentation (how each uses shared layer)
-2. **Explore:** `Portamical/Converters/CollectionConverter.cs` (dedup implementation)
-3. **Understand:** `Portamical/Assertions/PortamicalAssert.cs` (delegate pattern)
-4. **Review:** `Portamical/TestBases/TestBase.cs` (stateful ArgsCode)
-
----
-
 **Shared Layer Philosophy:**
 
 > "The shared layer is the force multiplier—90% code reuse via HashSet deduplication, delegate injection, and stateful TestBase. Framework adapters are thin bridges, not reimplementations."
