@@ -1588,3 +1588,489 @@ testDataCollection
 
 ---
 ---
+
+---
+# **Portamical Sample Code Introduction**
+## One Class, One Data Source, Four Frameworks: The Universal Language in Action
+
+**Location:** `_SampleCodes/` | **Repository:** https://github.com/CsabaDu/Portamical
+
+---
+
+## **What Are the Sample Codes?**
+
+A **complete, working demonstration** of Portamical's "write once, run everywhere" promise using a real-world class tested across all four supported frameworks.
+
+```
+_SampleCodes/
+    │
+    ├── Testables/           ← The class being tested
+    │   └── SampleClasses/
+    │       └── BirthDay.cs
+    │
+    ├── DataSources/         ← Framework-agnostic test data
+    │   └── TestDataSources/
+    │       └── BirthDayDataSource.cs
+    │
+    └── _UnitTests/          ← Four frameworks, identical data
+        ├── xUnit/           ← xUnit v2 tests
+        ├── xUnit_v3/        ← xUnit v3 tests
+        ├── MSTest/          ← MSTest 4 tests
+        └── NUnit/           ← NUnit 4 tests
+```
+
+---
+
+## **The Testable Class: `BirthDay`**
+
+A simple value object with **constructor validation** and **comparison logic**:
+
+```csharp
+// _SampleCodes/Testables/SampleClasses/BirthDay.cs
+public class BirthDay : IComparable<BirthDay>
+{
+    public string Name { get; init; }
+    public DateOnly DateOfBirth { get; init; }
+
+    public BirthDay(string name, DateOnly dateOfBirth)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name, nameof(name));
+        
+        if (dateOfBirth > DateOnly.FromDateTime(DateTime.Now))
+        {
+            throw new ArgumentOutOfRangeException(nameof(dateOfBirth), 
+                "Date of birth cannot be greater than the current date.");
+        }
+
+        Name = name;
+        DateOfBirth = dateOfBirth;
+    }
+
+    public int CompareTo(BirthDay? other)
+    => DateOfBirth.CompareTo(other?.DateOfBirth ?? DateOnly.MaxValue);
+}
+```
+
+**Test Scenarios:** 2 valid + 4 invalid + 4 comparison = **10 test cases**
+
+---
+
+## **The Universal Language: Six Words You Need**
+
+Portamical uses **identical naming** throughout the entire framework. Learn these six words, and you know the API across all 27 test data types and 4 frameworks:
+
+| Universal Word | Meaning | Used In |
+|---------------|---------|---------|
+| **`definition`** | What you're testing | All factory methods |
+| **`result`** / **`expected`** | What should happen | Factory methods (result=general, expected=returns/throws) |
+| **`arg1`** ... **`arg9`** | Test parameters | All test data properties |
+| **`testDataCollection`** | Your test data source | All `Convert()` methods |
+| **`Convert()`** | Transform data for framework | All adapters |
+
+---
+
+## **The Framework-Agnostic Data Source**
+
+**One data source, three test data families, universal naming:**
+
+```csharp
+// _SampleCodes/DataSources/TestDataSources/BirthDayDataSource.cs
+using static Portamical.Core.Factories.TestDataFactory;
+
+public class BirthDayDataSource
+{
+    // 1. General test data: definition + result + arg1
+    public IEnumerable<TestData<DateOnly>> GetBirthDayConstructorValidArgs()
+    {
+        string definition = "Valid name and dateOfBirth is equal with the current day";
+        string result = "creates BirthDay instance";  // ✅ "result" for general
+        DateOnly arg1 = DateOnly.FromDateTime(DateTime.Now);
+        
+        yield return CreateTestData(definition, result, arg1);
+        //                           ↑          ↑       ↑
+        //                         Same words across all 27 factory methods
+
+        definition = "Valid name and dateOfBirth is less than the current day";
+        arg1 = DateOnly.FromDateTime(DateTime.Now).AddDays(-1);
+        yield return CreateTestData(definition, result, arg1);
+    }
+
+    // 2. Exception test data: definition + expected + arg1
+    public IEnumerable<TestDataThrows<ArgumentException, string>> GetBirthDayConstructorInvalidArgs()
+    {
+        string definition = "name is null";
+        ArgumentException expected = new ArgumentNullException("name");  // ✅ "expected" for throws
+        string? arg1 = null;
+        
+        yield return CreateTestDataThrows(definition, expected, arg1);
+        //                                 ↑          ↑         ↑
+        //                               Same pattern, different family
+
+        definition = "name is empty";
+        expected = new ArgumentException("Value cannot be an empty string.", "name");
+        arg1 = "";
+        yield return CreateTestDataThrows(definition, expected, arg1);
+
+        definition = "name is white space";
+        arg1 = "   ";
+        yield return CreateTestDataThrows(definition, expected, arg1);
+
+        definition = "dateOfBirth is greater than the current day";
+        expected = new ArgumentOutOfRangeException("dateOfBirth", 
+            "Date of birth cannot be greater than the current date.");
+        arg1 = "valid name";
+        yield return CreateTestDataThrows(definition, expected, arg1);
+    }
+
+    // 3. Return value test data: definition + expected + arg1 + arg2
+    public IEnumerable<TestDataReturns<int, DateOnly, BirthDay>> GetCompareToArgs()
+    {
+        string definition = "other is null";
+        int expected = -1;                          // ✅ "expected" for returns
+        DateOnly arg1 = DateOnly.FromDateTime(DateTime.Now);
+        BirthDay? arg2 = null;
+        
+        yield return CreateTestDataReturns(definition, expected, arg1, arg2);
+        //                                  ↑          ↑         ↑     ↑
+        //                                Universal naming: up to arg9
+
+        definition = "this DateOfBirth is less than other DateOfBirth";
+        arg2 = new BirthDay("valid name", arg1.AddDays(1));
+        yield return CreateTestDataReturns(definition, expected, arg1, arg2);
+
+        definition = "this DateOfBirth is equal with other DateOfBirth";
+        expected = 0;
+        arg2 = new BirthDay("valid name", arg1);
+        yield return CreateTestDataReturns(definition, expected, arg1, arg2);
+
+        definition = "this DateOfBirth is greater than other DateOfBirth";
+        expected = 1;
+        arg2 = new BirthDay("valid name", arg1.AddDays(-1));
+        yield return CreateTestDataReturns(definition, expected, arg1, arg2);
+    }
+}
+```
+
+**Key Pattern:**
+- ✅ `definition` describes the scenario
+- ✅ `result` (general) or `expected` (returns/throws) describes the outcome
+- ✅ `arg1`, `arg2`, ... up to `arg9` are test parameters
+- ✅ **Same pattern across all 3 families**
+
+---
+
+## **Four Frameworks, Universal Language**
+
+### **xUnit v2**
+
+```csharp
+using Portamical.xUnit.Converters;
+using Portamical.xUnit.TestBases;
+
+public class Tests : TestBase
+{
+    public static TheoryData<TestData<DateOnly>> Args 
+        => Convert(_dataSource.GetBirthDayConstructorValidArgs());
+        //  ↑      ↑
+        //  Same word across ALL frameworks
+
+    [Theory, MemberData(nameof(Args))]
+    public void Ctor_validArgs_createInstance(TestData<DateOnly> testData)
+    {
+        string name = "valid name";
+        DateOnly dateOfBirth = testData.Arg1;  // ✅ Always "Arg1"
+
+        var actual = new BirthDay(name, dateOfBirth);
+
+        Assert.NotNull(actual);
+        Assert.Equal(name, actual.Name);
+        Assert.Equal(dateOfBirth, actual.DateOfBirth);
+    }
+}
+```
+
+---
+
+### **xUnit v3**
+
+```csharp
+using Portamical.xUnit_v3.Attributes;
+using Portamical.xUnit_v3.TestBases;
+
+public class Tests : TestBase
+{
+    public static TheoryTestData<TestData<DateOnly>> Args 
+        => Convert(_dataSource.GetBirthDayConstructorValidArgs(),
+        //  ↑      ↑                                            Same method
+            testMethodName: nameof(Ctor_validArgs_createInstance));
+        //  ↑
+        //  Same parameter name across adapters
+
+    [Theory, MemberTestData(nameof(Args))]
+    public void Ctor_validArgs_createInstance(TestData<DateOnly> testData)
+    {
+        DateOnly dateOfBirth = testData.Arg1;  // ✅ Same property
+        // IDENTICAL test logic
+    }
+}
+```
+
+---
+
+### **MSTest**
+
+```csharp
+using Portamical.MSTest.Attributes;
+using Portamical.MSTest.TestBases;
+
+[TestClass]
+public class Tests : TestBase
+{
+    public static IEnumerable<object?[]> Args 
+        => Convert(_dataSource.GetBirthDayConstructorValidArgs());
+        //  ↑      ↑                                            Same method
+
+    [TestMethod, DynamicTestData(nameof(Args))]
+    public void Ctor_validArgs_createInstance(TestData<DateOnly> testData)
+    {
+        DateOnly dateOfBirth = testData.Arg1;  // ✅ Same property
+        // IDENTICAL test logic
+        Assert.IsNotNull(actual);
+        Assert.AreEqual(name, actual.Name);
+    }
+}
+```
+
+---
+
+### **NUnit**
+
+```csharp
+using Portamical.NUnit.Attributes;
+using Portamical.NUnit.TestBases;
+
+[TestFixture]
+public class Tests : TestBase
+{
+    public static IReadOnlyCollection<TestCaseData> Args 
+        => Convert(_dataSource.GetBirthDayConstructorValidArgs());
+        //  ↑      ↑                                            Same method
+
+    [Test, TestCaseDataSource(nameof(Args))]
+    public void Ctor_validArgs_createInstance(TestData<DateOnly> testData)
+    {
+        DateOnly dateOfBirth = testData.Arg1;  // ✅ Same property
+        // IDENTICAL test logic
+        Assert.That(actual, Is.Not.Null);
+        Assert.That(actual.Name, Is.EqualTo(name));
+    }
+}
+```
+
+---
+
+## **Universal Language Summary**
+
+### **Creating Test Data (Data Source)**
+
+```csharp
+// Same pattern across all 27 factory methods
+CreateTestData(definition, result, arg1, arg2, ...)          // General
+CreateTestDataReturns(definition, expected, arg1, arg2, ...) // Returns
+CreateTestDataThrows(definition, expected, arg1, arg2, ...)  // Throws
+```
+
+### **Converting for Frameworks (Test Class)**
+
+```csharp
+// Same method name across all 4 frameworks
+Convert(testDataCollection)
+Convert(testDataCollection, ArgsCode.Properties)
+Convert(testDataCollection, testMethodName: nameof(Method))
+```
+
+### **Accessing Test Data (Test Method)**
+
+```csharp
+// Same properties across all 27 test data types
+testData.Arg1              // First parameter
+testData.Arg2              // Second parameter
+testData.Expected          // Expected result/exception (Returns/Throws)
+testData.TestCaseName      // "definition => result"
+```
+
+---
+
+## **Display Name Format**
+
+Test output follows this pattern across all frameworks:
+
+```
+{TestMethodName}(testData: {TestCaseName})
+```
+
+**Example output (identical everywhere):**
+
+```
+✓ Ctor_validArgs_createInstance(testData: Valid name and dateOfBirth is equal with the current day => creates BirthDay instance)
+✓ Ctor_invalidArgs_throwsException(testData: name is null => throws ArgumentNullException)
+✓ CompareTo_validArgs_returnsExpected(testData: other is null => -1)
+```
+
+---
+
+## **Sample Code Patterns**
+
+### **Pattern 1: Instance Mode (Most Common)**
+
+```csharp
+// All frameworks
+public static /* framework type */ Args => Convert(source.GetData());
+
+[/* framework attribute */(nameof(Args))]
+public void Test(TestData<DateOnly> testData)
+{
+    DateOnly value = testData.Arg1;  // ✅ Same everywhere
+}
+```
+
+---
+
+### **Pattern 2: Properties Mode**
+
+```csharp
+// All frameworks
+public static /* framework type */ Args 
+    => Convert(source.GetData(), ArgsCode.Properties);
+
+[/* framework attribute */(nameof(Args))]
+public void Test(DateOnly dateOfBirth)  // ✅ Direct parameter
+{
+    // No testData wrapper needed
+}
+```
+
+---
+
+### **Pattern 3: Exception Testing**
+
+```csharp
+// All frameworks
+public static /* framework type */ Args 
+    => Convert(source.GetInvalidArgs());
+
+[/* framework attribute */(nameof(Args))]
+public void Test(TestDataThrows<ArgumentException, string> testData)
+{
+    void attempt() => new BirthDay(testData.Arg1!, DateOnly.MaxValue);
+    PortamicalAssert.ThrowsDetails(attempt, testData.Expected);
+    //                                       ↑
+    //                                     Same "Expected" everywhere
+}
+```
+
+---
+
+## **Directory Structure**
+
+```
+_UnitTests/
+├── xUnit/
+│   ├── Native/              ← Shared layer + native [MemberData]
+│   └── Specific/            ← xUnit adapter + native [MemberData]
+├── xUnit_v3/
+│   ├── Native/              ← Shared layer + native [MemberData]
+│   └── Specific/            ← xUnit v3 adapter + custom [MemberTestData]
+├── MSTest/
+│   ├── Native/              ← Shared layer + native [DynamicData]
+│   └── Specific/            ← MSTest adapter + custom [DynamicTestData]
+└── NUnit/
+    ├── Native/              ← Shared layer + native [TestCaseSource]
+    └── Specific/            ← NUnit adapter + custom [TestCaseDataSource]
+```
+
+**Each folder contains:**
+- `*_Instance.cs` - Test method receives `TestData<T>` object
+- `*_Properties.cs` - Test method receives flattened parameters
+- `*_TestData.cs` - Alternative converter usage
+
+---
+
+## **Running the Samples**
+
+```bash
+cd _SampleCodes/_UnitTests
+
+# Run all frameworks
+dotnet test xUnit/
+dotnet test xUnit_v3/
+dotnet test MSTest/
+dotnet test NUnit/
+
+# Run specific pattern
+dotnet test xUnit/ --filter "BithDayTestClass_xUnit_Instance"
+```
+
+**Expected:** 10 tests pass in each framework, identical output
+
+---
+
+## **What the Samples Demonstrate**
+
+| Feature | Where to See | Key Insight |
+|---------|--------------|-------------|
+| **Universal naming** | `BirthDayDataSource.cs` | `definition`, `result`/`expected`, `arg1`-`arg9` everywhere |
+| **Zero duplication** | One data source, 4 frameworks | Write once, use everywhere |
+| **Converter consistency** | All test classes | `Convert(testDataCollection)` across all frameworks |
+| **Property consistency** | All test methods | `testData.Arg1`, `testData.Expected` identical |
+| **Display name format** | Test output | `{TestMethodName}(testData: {TestCaseName})` |
+| **Identity-based naming** | `TestCaseName` | `"definition => result"` format |
+| **Automatic deduplication** | All frameworks | No duplicate test cases |
+| **Three test data families** | Data source | `TestData`, `TestDataThrows`, `TestDataReturns` |
+| **Instance vs Properties** | `*_Instance.cs` vs `*_Properties.cs` | Two materialization strategies |
+| **Native vs Custom attributes** | `Native/` vs `Specific/` | Shared layer vs adapter-specific |
+| **Framework migration** | Compare across frameworks | ~5 LOC changed (imports + attributes) |
+
+---
+
+## **Learning Path**
+
+1. **Read:** `BirthDay.cs` (5 min) - Understand the testable class
+
+2. **Read:** `BirthDayDataSource.cs` (10 min) - Notice universal naming:
+   - `definition`, `result`/`expected`, `arg1`-`arg2` consistently used
+
+3. **Compare:** Instance mode tests across frameworks (15 min)
+   - Open side-by-side: xUnit, MSTest, NUnit `*_Instance.cs` files
+   - Notice: `Convert()`, `testData.Arg1` identical everywhere
+
+4. **Run:** All framework tests (5 min)
+   - Verify identical output format
+
+5. **Experiment:** Add a test case (10 min)
+   - Modify `BirthDayDataSource.cs` using `definition`, `result`, `arg1`
+   - Run all frameworks → See it everywhere
+
+**Total: 45 minutes to see universal language in action**
+
+---
+
+## **Key Takeaways**
+
+| Universal Concept | Implementation |
+|------------------|----------------|
+| **Six words** | `definition`, `result`/`expected`, `arg1`-`arg9`, `testDataCollection`, `Convert()` |
+| **27 factory methods** | Same pattern: `CreateTestData*(definition, result/expected, arg1, ...)` |
+| **27 test data types** | Same properties: `Arg1`, `Arg2`, ..., `Expected`, `TestCaseName` |
+| **4 frameworks** | Same converter: `Convert(testDataCollection, ...)` |
+| **One data source** | 10 test scenarios across 4 frameworks = 40 tests, zero duplication |
+| **Display format** | `{TestMethodName}(testData: {TestCaseName})` everywhere |
+| **Framework migration** | Change 5 lines (imports + attributes), test logic unchanged |
+
+---
+
+**Sample Code Philosophy:**
+
+> "Six words create universal language. `definition` describes the test. `result` or `expected` describes the outcome. `arg1` through `arg9` are parameters. `Convert(testDataCollection)` transforms for any framework. Learn once, use everywhere."
+
+---
