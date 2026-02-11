@@ -1,8 +1,6 @@
 # **Portamical Architecture Overview**
 ## Universal Test Data for .NET Test Frameworks
 
-**Repository:** https://github.com/CsabaDu/Portamical | **License:** MIT | **Version:** 2.0
-
 ---
 
 ## **What is Portamical?**
