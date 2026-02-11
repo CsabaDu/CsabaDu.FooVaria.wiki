@@ -378,9 +378,9 @@ Portamical.Core  (ZERO dependencies)
 ├── TestDataTypes/
 │   ├── ITestData, TestDataBase
 │   ├── Models/
-│   │   ├── TestData<T1..T9>            (27 classes)
-│   │   ├── TestDataReturns<T,T1..T9>   (27 classes)
-│   │   └── TestDataThrows<T,T1..T9>    (27 classes)
+│   │   ├── TestData<T1..T9>            (9 classes)
+│   │   ├── TestDataReturns<T,T1..T9>   (9 classes)
+│   │   └── TestDataThrows<T,T1..T9>    (9 classes)
 │   └── Factories/
 │       └── TestDataFactory – CreateTestData*() APIs
 │
@@ -389,7 +389,7 @@ Portamical.Core  (ZERO dependencies)
     └── PropsCode    – Property inclusion rules
 ```
 
-**Total:** 81 generated classes (~8,800 LOC) + base abstractions.
+**Total:** 27 generated classes (~8,800 LOC) + base abstractions.
 
 ---
 
